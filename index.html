@@ -714,18 +714,30 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
   /* ---------- gallery data + render ---------- */
   var projects = [
-    { cat: "UI/UX Design", title: "FAVREI Mobile App", hue: "134,42%,14%", img: "",
+    { cat: "UI/UX Design", title: "FAVREI Mobile App", hue: "134,42%,14%",
+    img: "assets/work/favrei-ui-screens.png",
+    images: [],
       desc: "A 7-screen interactive prototype designed for a youth empowerment nonprofit's mobile app, from user flow to final screens." },
-    { cat: "Cover Art", title: "Island Gyal — Single Art", hue: "20,55%,20%", img: "",
+    { cat: "Cover Art", title: "Island Gyal — Single Art", hue: "20,55%,20%",
+    img: "assets/work/island-girl-cover.jpg",
+    images: [],
       desc: "Cover art and visual direction for Nivanah's single release — concept, art direction, and final artwork." },
-    { cat: "Motion Graphics", title: "Rockeracks Promo Reel", hue: "38,60%,18%", img: "",
-      desc: "Animated promo package for Rockeracks Entertainment, built for fast-paced social rollout." },
+    { cat: "Motion Graphics", title: "FAVREI SaaS Campaign", hue: "38,60%,18%",
+  img: "assets/work/favrei-saas1.png",
+  images: [
+    "assets/work/favrei-saas1.png",
+    "assets/work/favrei-saas2.png",
+    "assets/work/favrei-saas3.png",
+    "assets/work/favrei-saas4.png"
+  ],
+  desc: "A four-part SaaS awareness campaign designed for FAVREI — brand-consistent visuals built for digital rollout across social and web." },,
     { cat: "Creative Video Direction", title: "Cutwapa Records — Video", hue: "0,0%,10%", img: "",
       desc: "Creative direction for a Cutwapa Records release, from concept development through to final cut." },
     { cat: "Video Editing", title: "Feel Good — Brand Film", hue: "12,45%,16%", img: "",
       desc: "Post-production for a Feel Good Enterprises brand film — pacing, color, and sound sync." },
     { cat: "UI/UX Design", title: "Kadief Enterprises App", hue: "150,20%,12%", img: "",
       desc: "Interface design and prototyping for a growing business moving its operations online." }
+      
     /* TODO: replace desc fields above with real project specifics before launch */
   ];
 
@@ -742,37 +754,126 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     galleryGrid.appendChild(btn);
   });
 
-  /* ---------- lightbox ---------- */
+    /* ---------- lightbox ---------- */
   var lightbox = document.getElementById('lightbox');
   var lbFrame = document.getElementById('lightboxFrame');
   var lbCat = document.getElementById('lightboxCat');
   var lbTitle = document.getElementById('lightboxTitle');
   var lbDesc = document.getElementById('lightboxDesc');
-  var currentIndex = 0;
+  var currentProjectIndex = 0;
+  var currentImageIndex = 0;
 
-  function openLightbox(i){ currentIndex = i; renderLightbox(); lightbox.classList.add('is-open'); document.body.style.overflow = 'hidden'; }
-  function closeLightbox(){ lightbox.classList.remove('is-open'); document.body.style.overflow = ''; }
-  function renderLightbox(){
-    var p = projects[currentIndex];
-    lbFrame.style.background = p.img ? ('url(' + p.img + ') center/cover') : ('linear-gradient(155deg, hsl(' + p.hue + ') 0%, #0B0B0D 85%)');
-    lbCat.textContent = p.cat; lbTitle.textContent = p.title; lbDesc.textContent = p.desc;
+  /* build within-project nav elements — injected once, reused */
+  var lbInner = document.querySelector('.lightbox-inner');
+
+  var lbImageDots = document.createElement('div');
+  lbImageDots.id = 'lbImageDots';
+  lbImageDots.style.cssText = 'display:flex;justify-content:center;gap:8px;margin-top:14px;min-height:16px;';
+  lbInner.appendChild(lbImageDots);
+
+  var lbImageNav = document.createElement('div');
+  lbImageNav.style.cssText = 'display:flex;justify-content:center;gap:16px;margin-top:10px;';
+  var lbImgPrev = document.createElement('button');
+  lbImgPrev.innerHTML = '&#8592; Prev image';
+  lbImgPrev.style.cssText = 'font-family:var(--font-mono);font-size:11px;letter-spacing:0.06em;text-transform:uppercase;background:none;border:none;color:var(--champagne);cursor:pointer;padding:4px 8px;transition:color .3s;';
+  var lbImgNext = document.createElement('button');
+  lbImgNext.innerHTML = 'Next image &#8594;';
+  lbImgNext.style.cssText = lbImgPrev.style.cssText;
+  lbImageNav.appendChild(lbImgPrev);
+  lbImageNav.appendChild(lbImgNext);
+  lbInner.appendChild(lbImageNav);
+
+  function openLightbox(projectIndex, imageIndex){
+    currentProjectIndex = projectIndex;
+    currentImageIndex = imageIndex || 0;
+    renderLightbox();
+    lightbox.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
   }
-  function nextSlide(){ currentIndex = (currentIndex + 1) % projects.length; renderLightbox(); }
-  function prevSlide(){ currentIndex = (currentIndex - 1 + projects.length) % projects.length; renderLightbox(); }
+
+  function closeLightbox(){
+    lightbox.classList.remove('is-open');
+    document.body.style.overflow = '';
+  }
+
+  function renderLightbox(){
+    var p = projects[currentProjectIndex];
+    var hasMultiple = p.images && p.images.length > 1;
+
+    /* image */
+    var src = hasMultiple ? p.images[currentImageIndex] : (p.img || '');
+    if(src){
+      lbFrame.style.background = 'url(' + src + ') center/contain no-repeat, linear-gradient(155deg, hsl(' + p.hue + ') 0%, #0B0B0D 85%)';
+    } else {
+      lbFrame.style.background = 'linear-gradient(155deg, hsl(' + p.hue + ') 0%, #0B0B0D 85%)';
+    }
+
+    /* text */
+    lbCat.textContent = p.cat;
+    lbTitle.textContent = p.title;
+    lbDesc.textContent = p.desc;
+
+    /* within-project dots */
+    lbImageDots.innerHTML = '';
+    if(hasMultiple){
+      p.images.forEach(function(_, i){
+        var dot = document.createElement('button');
+        dot.style.cssText = 'width:7px;height:7px;border-radius:50%;border:none;padding:0;cursor:pointer;background:' + (i === currentImageIndex ? 'var(--gold)' : 'rgba(243,238,229,0.2)') + ';transition:background .3s;';
+        dot.addEventListener('click', function(){ currentImageIndex = i; renderLightbox(); });
+        lbImageDots.appendChild(dot);
+      });
+    }
+
+    /* show/hide within-project arrows */
+    lbImageNav.style.display = hasMultiple ? 'flex' : 'none';
+  }
+
+  /* within-project navigation */
+  lbImgPrev.addEventListener('click', function(){
+    var p = projects[currentProjectIndex];
+    if(p.images && p.images.length > 1){
+      currentImageIndex = (currentImageIndex - 1 + p.images.length) % p.images.length;
+      renderLightbox();
+    }
+  });
+  lbImgNext.addEventListener('click', function(){
+    var p = projects[currentProjectIndex];
+    if(p.images && p.images.length > 1){
+      currentImageIndex = (currentImageIndex + 1) % p.images.length;
+      renderLightbox();
+    }
+  });
+
+  /* between-project navigation — the outer arrows */
+  function nextProject(){ currentProjectIndex = (currentProjectIndex + 1) % projects.length; currentImageIndex = 0; renderLightbox(); }
+  function prevProject(){ currentProjectIndex = (currentProjectIndex - 1 + projects.length) % projects.length; currentImageIndex = 0; renderLightbox(); }
 
   galleryGrid.addEventListener('click', function(e){
     var tile = e.target.closest('.gallery-tile');
-    if(tile){ openLightbox(parseInt(tile.getAttribute('data-index'), 10)); }
+    if(tile){ openLightbox(parseInt(tile.getAttribute('data-index'), 10), 0); }
   });
+
   document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
-  document.getElementById('lightboxNext').addEventListener('click', nextSlide);
-  document.getElementById('lightboxPrev').addEventListener('click', prevSlide);
-  lightbox.addEventListener('click', function(e){ if(e.target === lightbox){ closeLightbox(); } });
+  document.getElementById('lightboxNext').addEventListener('click', nextProject);
+  document.getElementById('lightboxPrev').addEventListener('click', prevProject);
+
+  lightbox.addEventListener('click', function(e){
+    if(e.target === lightbox){ closeLightbox(); }
+  });
+
   document.addEventListener('keydown', function(e){
     if(!lightbox.classList.contains('is-open')) return;
     if(e.key === 'Escape') closeLightbox();
-    if(e.key === 'ArrowRight') nextSlide();
-    if(e.key === 'ArrowLeft') prevSlide();
+    if(e.key === 'ArrowRight'){
+      var p = projects[currentProjectIndex];
+      if(p.images && p.images.length > 1){ currentImageIndex = (currentImageIndex + 1) % p.images.length; renderLightbox(); }
+      else { nextProject(); }
+    }
+    if(e.key === 'ArrowLeft'){
+      var p = projects[currentProjectIndex];
+      if(p.images && p.images.length > 1){ currentImageIndex = (currentImageIndex - 1 + p.images.length) % p.images.length; renderLightbox(); }
+      else { prevProject(); }
+    }
   });
 
   /* ---------- animated counters ---------- */
